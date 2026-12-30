@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Formatter (T-SQL)</title>
+<meta name="description" content="Formats SQL with a T-SQL-tuned formatter written without a library, plus quick checks for risky statements.">
+<style>body{margin:0;padding:16px;background:#f5f7fb}main{max-width:900px;margin:0 auto}</style>
+</head>
+<body>
+<main>
+<div id="pah-sql" class="pah-sql">
+<style>
+.pah-sql{--b:#e3e9f3;--t:#14213d;--m:#5b667a;--a:#1d4ed8;--k:#1d4ed8;--f:#7c3aed;--s:#b45309;--c:#64748b;--n:#0f766e;--v:#be185d;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t);border:1px solid var(--b);border-radius:16px;background:#fff;padding:18px;margin:18px 0;box-shadow:0 8px 25px rgba(31,48,78,.06)}
+.pah-sql *{box-sizing:border-box}
+.pah-sql .pah-sql-title{margin:0 0 4px;font-size:1.25rem;font-weight:800;border:0;padding:0}
+.pah-sql .pah-sql-sub{margin:0 0 12px;color:var(--m);font-size:.92rem}
+.pah-sql label.pah-sql-lab{display:block;font-weight:700;font-size:.9rem;margin:8px 0 6px}
+.pah-sql textarea{width:100%;min-height:200px;border:1px solid var(--b);border-radius:10px;padding:10px 12px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--t);background:#fbfcfe;resize:vertical;white-space:pre;overflow:auto;tab-size:4}
+.pah-sql .pah-sql-opts{display:flex;flex-wrap:wrap;gap:10px 16px;margin:10px 0;font-size:.88rem;align-items:center}
+.pah-sql .pah-sql-opts label{display:flex;gap:6px;align-items:center;font-weight:600;color:var(--m)}
+.pah-sql select{border:1px solid var(--b);border-radius:8px;padding:5px 8px;font:inherit;color:var(--t);background:#fff}
+.pah-sql .pah-sql-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pah-sql button{font:600 .9rem system-ui,sans-serif;border:1px solid var(--b);background:#f4f7fc;color:var(--t);border-radius:9px;padding:8px 13px;cursor:pointer}
+.pah-sql button.pah-sql-main{background:var(--a);border-color:var(--a);color:#fff}
+.pah-sql button:hover{filter:brightness(.97)}
+.pah-sql .pah-sql-out{border:1px solid var(--b);border-radius:12px;overflow:hidden;margin-top:12px}
+.pah-sql .pah-sql-out h3{margin:0;padding:8px 12px;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--b);background:#f8faff}
+.pah-sql .pah-sql-out h3 span{display:flex;gap:6px}
+.pah-sql .pah-sql-out h3 button{padding:3px 9px;font-size:.78rem;text-transform:none;letter-spacing:0}
+.pah-sql pre{margin:0;padding:12px;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;max-height:520px;background:#fff;tab-size:4;color:#1f2937}
+.pah-sql .q-k{color:var(--k);font-weight:700}.pah-sql .q-f{color:var(--f)}.pah-sql .q-s{color:var(--s)}.pah-sql .q-c{color:var(--c);font-style:italic}.pah-sql .q-n{color:var(--n)}.pah-sql .q-v{color:var(--v)}
+.pah-sql .pah-sql-stats{font-size:.82rem;color:var(--m);margin:8px 2px 0}
+.pah-sql .pah-sql-notes{margin:12px 0 0;padding:0;list-style:none}
+.pah-sql .pah-sql-notes li{margin:6px 0;padding:9px 12px;border-radius:10px;font-size:.9rem;line-height:1.5}
+.pah-sql .n-bad{background:#fdecec;border:1px solid #f5c2c2;color:#7f1d1d}
+.pah-sql .n-warn{background:#fff8eb;border:1px solid #f7d9a6;color:#7c4a03}
+.pah-sql .n-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a}
+.pah-sql .n-ok{background:#ecfdf3;border:1px solid #b7ebc9;color:#14532d}
+.pah-sql .pah-sql-priv{font-size:.8rem;color:var(--m);margin:10px 0 0}
+</style>
+<p class="pah-sql-title">SQL Formatter &amp; Beautifier</p>
+<p class="pah-sql-sub">Paste a query, then click <strong>Format SQL</strong> (or press Ctrl + Enter). Tuned for SQL Server (T-SQL).</p>
+<label class="pah-sql-lab" for="pah-sql-in">Your SQL</label>
+<textarea id="pah-sql-in" spellcheck="false" placeholder="select id, name from dbo.customers where active = 1 order by name"></textarea>
+<div class="pah-sql-opts">
+<label>Keywords <select id="pah-sql-case"><option value="upper">UPPERCASE</option><option value="lower">lowercase</option><option value="keep">Keep as typed</option></select></label>
+<label>Indent <select id="pah-sql-ind"><option value="4">4 spaces</option><option value="2">2 spaces</option><option value="tab">Tab</option></select></label>
+<label>Commas <select id="pah-sql-comma"><option value="trailing">Trailing (a,)</option><option value="leading">Leading (, a)</option></select></label>
+</div>
+<div class="pah-sql-row">
+<button type="button" class="pah-sql-main" id="pah-sql-fmt">Format SQL</button>
+<button type="button" id="pah-sql-min">Minify</button>
+<button type="button" id="pah-sql-sample">Sample query</button>
+<button type="button" id="pah-sql-clear">Clear</button>
+</div>
+<div class="pah-sql-out" id="pah-sql-outbox" hidden>
+<h3>Result <span><button type="button" id="pah-sql-copy">Copy</button><button type="button" id="pah-sql-dl">Download .sql</button><button type="button" id="pah-sql-use">Edit this</button></span></h3>
+<pre id="pah-sql-out"></pre>
+</div>
+<p class="pah-sql-stats" id="pah-sql-stats"></p>
+<ul class="pah-sql-notes" id="pah-sql-notes"></ul>
+<p class="pah-sql-priv">Private by design: your SQL is formatted in your browser and is never uploaded or stored.</p>
+<script>
+/* PAH SQL Formatter core (T-SQL first). No dependencies. */
+var PAHSQL = (function () {
+  function set(s) { var o = {}; s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
+
+  // Reserved / clause words: uppercased, and a following "(" gets a space.
+  var KW = set('ADD ALL ALTER AND ANY AS ASC AUTHORIZATION BACKUP BEGIN BETWEEN BREAK BROWSE BULK BY CASCADE CASE CHECK CHECKPOINT CLOSE CLUSTERED COLLATE COLUMN COMMIT COMPUTE CONSTRAINT CONTAINS CONTINUE CREATE CROSS CURRENT CURSOR DATABASE DBCC DEALLOCATE DECLARE DEFAULT DELETE DENY DESC DISTINCT DISTRIBUTED DROP ELSE END ERRLVL ESCAPE EXCEPT EXEC EXECUTE EXISTS EXIT EXTERNAL FETCH FILE FILLFACTOR FOR FOREIGN FREETEXT FROM FULL FUNCTION GOTO GRANT GROUP HAVING HOLDLOCK IDENTITY IDENTITY_INSERT IF IN INDEX INNER INSERT INTERSECT INTO IS JOIN KEY KILL LEFT LIKE LINENO MERGE NATIONAL NOCHECK NONCLUSTERED NOT NULL OF OFF OFFSETS ON OPEN OPTION OR ORDER OUTER OVER PERCENT PIVOT PLAN PRIMARY PRINT PROC PROCEDURE PUBLIC RAISERROR READ RECONFIGURE REFERENCES REPLICATION RESTORE RESTRICT RETURN REVERT REVOKE RIGHT ROLLBACK ROWCOUNT ROWGUIDCOL RULE SAVE SCHEMA SELECT SET SETUSER SHUTDOWN SOME STATISTICS TABLE TABLESAMPLE TEXTSIZE THEN TO TOP TRAN TRANSACTION TRIGGER TRUNCATE TRY CATCH UNION UNIQUE UNPIVOT UPDATE USE USER VALUES VARYING VIEW WAITFOR WHEN WHERE WHILE WITH WITHIN ' +
+    'APPLY OFFSET ROWS ROW ONLY NEXT FIRST LAST OUTPUT INSERTED DELETED USING MATCHED TARGET SOURCE NOCOUNT NOLOCK READUNCOMMITTED PARTITION RANGE UNBOUNDED PRECEDING FOLLOWING RETURNS GO OPENJSON THROW ISOLATION LEVEL COMMITTED LOCAL STATIC FORWARD_ONLY FAST_FORWARD READ_ONLY TIES SEQUENCE CONCAT_NULL_YIELDS_NULL XACT_ABORT ANSI_NULLS QUOTED_IDENTIFIER RECOMPILE MAXDOP');
+  // Functions and data types: uppercased, no space before "(".
+  var FN = set('IDENTITY COUNT SUM AVG MIN MAX COUNT_BIG STRING_AGG ISNULL COALESCE NULLIF CAST CONVERT TRY_CAST TRY_CONVERT TRY_PARSE PARSE GETDATE GETUTCDATE SYSDATETIME SYSUTCDATETIME SYSDATETIMEOFFSET DATEADD DATEDIFF DATEDIFF_BIG DATEPART DATENAME DATEFROMPARTS EOMONTH YEAR MONTH DAY LEN DATALENGTH LEFT RIGHT SUBSTRING CHARINDEX PATINDEX REPLACE REPLICATE STUFF LTRIM RTRIM TRIM UPPER LOWER CONCAT CONCAT_WS FORMAT STR SPACE REVERSE QUOTENAME STRING_SPLIT TRANSLATE ROUND FLOOR CEILING ABS POWER SQRT RAND NEWID NEWSEQUENTIALID IIF CHOOSE ROW_NUMBER RANK DENSE_RANK NTILE LAG LEAD FIRST_VALUE LAST_VALUE OBJECT_ID OBJECT_NAME SCOPE_IDENTITY IDENT_CURRENT ERROR_MESSAGE ERROR_NUMBER ERROR_LINE ERROR_SEVERITY ERROR_STATE JSON_VALUE JSON_QUERY JSON_MODIFY ISJSON HASHBYTES CHECKSUM ' +
+    'INT BIGINT SMALLINT TINYINT BIT DECIMAL NUMERIC MONEY SMALLMONEY FLOAT REAL DATE TIME DATETIME DATETIME2 SMALLDATETIME DATETIMEOFFSET CHAR VARCHAR NCHAR NVARCHAR TEXT NTEXT BINARY VARBINARY IMAGE UNIQUEIDENTIFIER XML SQL_VARIANT ROWVERSION TIMESTAMP GEOGRAPHY GEOMETRY HIERARCHYID MAX');
+  // Words that start a new line at the current block indent.
+  var CLAUSE = set('SELECT FROM WHERE HAVING VALUES SET UPDATE DELETE INSERT MERGE USING OUTPUT OPTION UNION EXCEPT INTERSECT DECLARE IF ELSE WHILE RETURN EXEC EXECUTE CREATE ALTER DROP TRUNCATE PRINT USE THROW RAISERROR GRANT REVOKE DENY COMMIT ROLLBACK SAVE OFFSET FETCH WITH INTO GO BREAK CONTINUE');
+  var JOINLEAD = set('INNER LEFT RIGHT FULL CROSS OUTER JOIN');
+  var ENDED = set('FROM WHERE ORDER GROUP HAVING ON SELECT SET VALUES OFFSET FETCH OUTPUT');
+  var STMT = set('SELECT INSERT UPDATE DELETE MERGE WITH DECLARE SET IF WHILE RETURN EXEC EXECUTE CREATE ALTER DROP TRUNCATE PRINT USE THROW RAISERROR GRANT REVOKE DENY BEGIN COMMIT ROLLBACK SAVE GO BREAK CONTINUE');
+
+  function tokenize(src, keepWs) {
+    var t = [], i = 0, n = src.length, err = null;
+    function push(type, v, extra) { var o = { t: type, v: v }; if (extra) for (var k in extra) o[k] = extra[k]; t.push(o); }
+    while (i < n) {
+      var c = src[i], d = src[i + 1], j;
+      if (c === '\n') { push('nl', '\n'); i++; continue; }
+      if (/\s/.test(c)) { j = i; while (j < n && /\s/.test(src[j]) && src[j] !== '\n') j++; if (keepWs) push('ws', src.slice(i, j)); i = j; continue; }
+      if (c === '-' && d === '-') { j = src.indexOf('\n', i); if (j < 0) j = n; push('lc', src.slice(i, j).replace(/\s+$/, '')); i = j; continue; }
+      if (c === '/' && d === '*') {
+        var depth = 1; j = i + 2;
+        while (j < n && depth) { if (src[j] === '/' && src[j + 1] === '*') { depth++; j += 2; } else if (src[j] === '*' && src[j + 1] === '/') { depth--; j += 2; } else j++; }
+        if (depth) err = err || { msg: 'Unclosed /* comment */', pos: i };
+        push('bc', src.slice(i, j)); i = j; continue;
+      }
+      if (c === "'" || ((c === 'N' || c === 'n') && d === "'")) {
+        j = c === "'" ? i + 1 : i + 2;
+        for (;;) { if (j >= n) { err = err || { msg: 'Unclosed string literal', pos: i }; break; } if (src[j] === "'") { if (src[j + 1] === "'") { j += 2; continue; } j++; break; } j++; }
+        push('str', src.slice(i, j)); i = j; continue;
+      }
+      if (c === '[') {
+        j = i + 1;
+        for (;;) { if (j >= n) { err = err || { msg: 'Unclosed [identifier]', pos: i }; break; } if (src[j] === ']') { if (src[j + 1] === ']') { j += 2; continue; } j++; break; } j++; }
+        push('id', src.slice(i, j)); i = j; continue;
+      }
+      if (c === '"') {
+        j = i + 1;
+        for (;;) { if (j >= n) { err = err || { msg: 'Unclosed "quoted identifier"', pos: i }; break; } if (src[j] === '"') { if (src[j + 1] === '"') { j += 2; continue; } j++; break; } j++; }
+        push('id', src.slice(i, j)); i = j; continue;
+      }
+      if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(d || ''))) {
+        var m = /^(0x[0-9a-fA-F]*|\d*\.?\d+(?:[eE][+-]?\d+)?\.?)/.exec(src.slice(i));
+        push('num', m[0]); i += m[0].length; continue;
+      }
+      if (/[A-Za-z_@#$À-￿]/.test(c)) {
+        var w = /^[A-Za-z_@#$À-￿][A-Za-z0-9_@#$À-￿]*/.exec(src.slice(i))[0];
+        push('w', w, { u: w.toUpperCase() }); i += w.length; continue;
+      }
+      var three = src.substr(i, 2);
+      if (['<=', '>=', '<>', '!=', '!<', '!>', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '::'].indexOf(three) >= 0) { push('op', three); i += 2; continue; }
+      if (c === '(' || c === ')' || c === ',' || c === ';' || c === '.') { push(c, c); i++; continue; }
+      push('op', c); i++;
+    }
+    return { tokens: t, error: err };
+  }
+
+  function isCte(toks, i) {
+    // WITH name AS (   |   WITH name (cols) AS (
+    var a = null, b = null, x = i + 1;
+    while (x < toks.length && (toks[x].t === 'nl' || toks[x].t === 'lc' || toks[x].t === 'bc')) x++; a = toks[x];
+    x++; while (x < toks.length && (toks[x].t === 'nl' || toks[x].t === 'lc' || toks[x].t === 'bc')) x++; b = toks[x];
+    if (!a || !(a.t === 'id' || (a.t === 'w' && !KW[a.u] && a.v.charAt(0) !== '@'))) return a && a.t === 'w' && a.u === 'XMLNAMESPACES';
+    return !!(b && ((b.t === 'w' && b.u === 'AS') || b.t === '('));
+  }
+
+  function caseWord(tok, mode) {
+    if (tok.t !== 'w') return tok.v;
+    var isK = KW[tok.u] || FN[tok.u];
+    if (!isK || tok.v.charAt(0) === '@' || tok.v.charAt(0) === '#') return tok.v;
+    return mode === 'upper' ? tok.u : mode === 'lower' ? tok.v.toLowerCase() : tok.v;
+  }
+
+  function format(src, opt) {
+    opt = opt || {};
+    var kc = opt.keywordCase || 'upper';
+    var IND = opt.indent === 'tab' ? '\t' : new Array((+opt.indent || 4) + 1).join(' ');
+    var leading = opt.commaStyle === 'leading';
+    var tk = tokenize(src);
+    var toks = tk.tokens;
+    var lines = [], cur = '', curInd = 0;
+    var base = 0;                // block indent (BEGIN/END, subqueries)
+    var stack = [];              // paren frames
+    var clause = '';             // current clause at this level
+    var caseStack = [];          // indents of open CASE
+    var beginDepth = 0;
+    var prev = null;             // previous significant token
+    var betweenOpen = false;
+    var blankAfter = false;
+    var listMode = false;        // inside SELECT / UPDATE SET list → commas break
+    var inMerge = false, createTable = false;
+
+    function flush() { if (cur.replace(/\s+$/, '') !== '') lines.push(rep(curInd) + cur.replace(/\s+$/, '')); cur = ''; }
+    function rep(k) { var s = ''; for (var x = 0; x < k; x++) s += IND; return s; }
+    function nl(ind) { flush(); curInd = ind; }
+    function blank() { flush(); if (lines.length && lines[lines.length - 1] !== '') lines.push(''); }
+    function frame() { return stack.length ? stack[stack.length - 1] : null; }
+    function lvl() { var f = frame(); return f ? f.base : base; }
+    function needSpace(tok) {
+      if (cur === '' ) return false;
+      if (!prev) return false;
+      if (tok.t === ',' || tok.t === ';' || tok.t === ')' || tok.t === '.') return false;
+      if (prev.t === '(' || prev.t === '.') return false;
+      if (tok.t === 'op' && tok.v === '::' || prev.t === 'op' && prev.v === '::') return false;
+      if (tok.t === '(') {
+        if ((prev.t === 'w' || prev.t === 'id') && (clause === 'INSERT' || clause === 'INTO' || clause === 'MERGEACT' && prev.u === 'INSERT')) return true;
+        if (prev.t === 'w' && (!KW[prev.u] || FN[prev.u])) return false;   // function / type / identifier
+        if (prev.t === 'id') return false;
+        return true;
+      }
+      if (prev.t === 'op' && tok.t === 'op') return true;
+      if (prev.unary) return !!(tok.t === 'op');
+      return true;
+    }
+    function emit(tok, text) { if (needSpace(tok)) cur += ' '; cur += text; prev = tok; }
+    function hasListComma(k) {
+      var d = 0;
+      for (var x = k + 1; x < toks.length; x++) {
+        var q = toks[x];
+        if (q.t === '(') d++; else if (q.t === ')') { if (d === 0) return false; d--; }
+        else if (d === 0 && (q.t === ';' || (q.t === 'w' && (q.u === 'FROM' || q.u === 'WHERE' || q.u === 'INTO' || q.u === 'UNION' || q.u === 'EXCEPT' || q.u === 'INTERSECT' || q.u === 'GO' || q.u === 'OUTPUT' || q.u === 'ORDER' || q.u === 'GROUP')))) return false;
+        else if (d === 0 && (q.t === ',' || (q.t === 'w' && q.u === 'CASE'))) return true;
+      }
+      return false;
+    }
+    function nextSig(k) { for (var x = k + 1; x < toks.length; x++) if (toks[x].t !== 'nl') return toks[x]; return null; }
+    function nextSig2(k) { var c = 0; for (var x = k + 1; x < toks.length; x++) if (toks[x].t !== 'nl') { if (++c === 2) return toks[x]; } return null; }
+
+    for (var k = 0; k < toks.length; k++) {
+      var tok = toks[k], u = tok.u || '', f = frame();
+      if (tok.t === 'nl') {
+        // keep at most one blank line the user wrote between statements
+        if (toks[k + 1] && toks[k + 1].t === 'nl' && prev && (prev.t === ';' || prev.t === 'lc' || prev.t === 'bc')) blankAfter = true;
+        continue;
+      }
+      if (tok.t === 'lc') {
+        var own = !prev || (toks[k - 1] && toks[k - 1].t === 'nl') || cur === '';
+        if (own) { nl(curInd || lvl()); cur = tok.v; flush(); curInd = lvl() + (listMode ? 1 : 0); }
+        else { cur += (cur ? ' ' : '') + tok.v; flush(); curInd = lvl() + (listMode || clause ? 1 : 0); }
+        prev = tok; continue;
+      }
+      if (tok.t === 'bc') {
+        if (tok.v.indexOf('\n') >= 0 || cur === '') { if (blankAfter) { blank(); blankAfter = false; } nl(lvl()); lines.push(rep(lvl()) + tok.v.split('\n').map(function (s, ix) { return ix ? s.replace(/\s+$/, '') : s; }).join('\n')); cur = ''; curInd = lvl(); prev = tok; }
+        else emit(tok, tok.v);
+        continue;
+      }
+      if (blankAfter) { blank(); blankAfter = false; }
+
+      if (tok.t === ';') {
+        emit(tok, ';'); nl(base); clause = ''; listMode = false; betweenOpen = false; inMerge = false;
+        var nx = nextSig(k); if (nx && !(nx.t === 'w' && nx.u === 'END')) blank();
+        continue;
+      }
+      if (tok.t === '(') {
+        var nxt = nextSig(k);
+        var sub = nxt && nxt.t === 'w' && (nxt.u === 'SELECT' || nxt.u === 'WITH' || (nxt.u === 'VALUES'));
+        var cols = !sub && !stack.length && clause === 'CREATE' && createTable && (prev.t === 'w' || prev.t === 'id') && !KW[prev.u];
+        if (cols) {
+          cur += ' ('; prev = tok;
+          stack.push({ sub: false, cols: true, base: lvl(), saveClause: clause, saveList: listMode, saveBetween: betweenOpen, outerInd: lvl(), cases: caseStack.length });
+          nl(lvl() + 1); listMode = false; continue;
+        }
+        emit(tok, '(');
+        var fr = { sub: !!sub, base: sub ? lvl() + 1 : lvl(), saveClause: clause, saveList: listMode, saveBetween: betweenOpen, outerInd: lvl(), cases: caseStack.length };
+        stack.push(fr);
+        if (sub) { clause = ''; listMode = false; nl(fr.base); }
+        else listMode = false;
+        continue;
+      }
+      if (tok.t === ')') {
+        var fr2 = stack.pop();
+        if (fr2 && fr2.cols) { nl(fr2.outerInd); cur = ''; prev = { t: '(' }; emit(tok, ')'); clause = fr2.saveClause; continue; }
+        if (fr2 && fr2.sub) { nl(fr2.outerInd); cur = ''; prev = { t: '(' }; }
+        emit(tok, ')');
+        if (fr2) { clause = fr2.saveClause; listMode = fr2.saveList; betweenOpen = fr2.saveBetween; }
+        continue;
+      }
+      if (tok.t === ',') {
+        if (f && f.cols) { emit(tok, ','); nl(f.base + 1); continue; }
+        if (clause === 'VALUES' && !(f && !f.sub && f.base === lvl() && stack.length && f.saveClause === 'VALUES') && prev && prev.t === ')') { emit(tok, ','); nl(lvl() + 1); continue; }
+        if (listMode) {
+          if (leading) { nl(lvl() + 1); cur = ', '; prev = { t: '(' }; }
+          else { emit(tok, ','); nl(lvl() + 1); }
+        } else emit(tok, ',');
+        continue;
+      }
+      if (tok.t === 'op' && (tok.v === '-' || tok.v === '+' || tok.v === '~')) {
+        var isUnary = !prev || prev.t === '(' || prev.t === ',' || prev.t === 'op' || (prev.t === 'w' && KW[prev.u] && !FN[prev.u]);
+        var t2 = { t: 'op', v: tok.v, unary: isUnary };
+        emit(t2, tok.v); continue;
+      }
+      if (tok.t !== 'w') { emit(tok, tok.v); continue; }
+
+      // ---- words ----
+      var text = caseWord(tok, kc);
+      var afterDot = prev && prev.t === '.';
+      if (afterDot) { emit(tok, tok.v); continue; }
+
+      if (u === 'CASE') {
+        emit(tok, text); caseStack.push(curInd + 1); continue;
+      }
+      if ((u === 'WHEN' || u === 'ELSE') && caseStack.length && caseStack.length > (f ? f.cases : 0)) {
+        nl(caseStack[caseStack.length - 1]); emit(tok, text); continue;
+      }
+      if (u === 'END' && caseStack.length && caseStack.length > (f ? f.cases : 0)) {
+        nl(caseStack.pop() - 1); emit(tok, text); continue;
+      }
+      if (u === 'BEGIN') {
+        var n1 = nextSig(k);
+        if (n1 && n1.t === 'w' && (n1.u === 'TRAN' || n1.u === 'TRANSACTION' || n1.u === 'TRY' || n1.u === 'CATCH' || n1.u === 'DISTRIBUTED')) {
+          nl(base); emit(tok, text);
+          if (n1.u === 'TRY' || n1.u === 'CATCH') { k++; emit(n1, caseWord(n1, kc)); base++; beginDepth++; nl(base); clause = ''; listMode = false; }
+          continue;
+        }
+        nl(base); emit(tok, text); base++; beginDepth++; nl(base); clause = ''; listMode = false; continue;
+      }
+      if (u === 'END' && beginDepth > 0) {
+        base = Math.max(0, base - 1); beginDepth--; nl(base); emit(tok, text);
+        var n2 = nextSig(k);
+        if (n2 && n2.t === 'w' && (n2.u === 'TRY' || n2.u === 'CATCH')) { k++; emit(n2, caseWord(n2, kc)); }
+        clause = ''; listMode = false; continue;
+      }
+      if (u === 'GO') { nl(0); emit(tok, text); nl(0); blankAfter = true; clause = ''; base = 0; continue; }
+
+      // JOIN family (e.g. LEFT OUTER JOIN, CROSS APPLY)
+      if (JOINLEAD[u] && !(prev && prev.t === 'w' && JOINLEAD[prev.u]) && (clause === 'FROM' || clause === 'ON') && !(f && !f.sub)) {
+        var nn = nextSig(k);
+        var isJoin = u === 'JOIN' || (nn && nn.t === 'w' && (nn.u === 'JOIN' || nn.u === 'OUTER' || nn.u === 'APPLY' || nn.u === 'HASH' || nn.u === 'LOOP' || nn.u === 'MERGE'));
+        if (isJoin && !(u === 'LEFT' || u === 'RIGHT') || (isJoin && (u === 'LEFT' || u === 'RIGHT') && !(nn && nn.t === '('))) {
+          nl(lvl()); emit(tok, text); listMode = false; clause = 'FROM'; continue;
+        }
+      }
+      if ((u === 'AND' || u === 'OR')) {
+        if (u === 'AND' && betweenOpen) { betweenOpen = false; emit(tok, text); continue; }
+        var inParenOnly = f && !f.sub;
+        if (!inParenOnly && (clause === 'WHERE' || clause === 'HAVING' || clause === 'ON' || clause === 'WHEN')) { nl(lvl() + 1); emit(tok, text); continue; }
+        emit(tok, text); continue;
+      }
+      if (u === 'BETWEEN') { betweenOpen = true; emit(tok, text); continue; }
+      if (u === 'ON' && clause === 'FROM' && !(f && !f.sub)) { nl(lvl() + 1); emit(tok, text); clause = 'ON'; continue; }
+
+      var p1 = prev && prev.t === 'w' ? prev.u : '';
+      var isClause = CLAUSE[u];
+      // context exceptions
+      if (u === 'SET' && (p1 === 'UPDATE' || clause === 'UPDATE')) isClause = true;
+      if (u === 'INTO' && (p1 === 'INSERT' || p1 === 'MERGE')) isClause = false;
+      if (u === 'INTO' && clause !== 'SELECT') isClause = false;
+      if ((u === 'DELETE' || u === 'UPDATE' || u === 'INSERT') && clause === 'MERGEWHEN') isClause = false;
+      if (u === 'WITH') isClause = isCte(toks, k); // otherwise table hint / WITH TIES / options
+      if (u === 'SELECT' && (p1 === 'UNION' || p1 === 'ALL' || p1 === 'EXCEPT' || p1 === 'INTERSECT')) isClause = true;
+      if ((u === 'UPDATE' || u === 'DELETE') && (p1 === 'ON' || p1 === 'FOR' || p1 === 'AFTER' || p1 === 'OF' || p1 === 'CASCADE' || prev && prev.t === ',')) isClause = false;
+      if (u === 'SELECT' && (p1 === 'GRANT' || p1 === 'DENY' || p1 === 'REVOKE' || prev && prev.t === ',')) isClause = false;
+      if (u === 'INSERT' && (p1 === 'GRANT' || prev && prev.t === ',')) isClause = false;
+      if (u === 'EXEC' || u === 'EXECUTE') { if (p1 === 'GRANT' || p1 === 'AS' || p1 === 'WITH') isClause = false; }
+      if (u === 'SET' && p1 === 'DEFAULT') isClause = false;
+      if ((u === 'IF' && p1 === 'DROP') || (u === 'IF' && p1 === 'ELSE')) isClause = false;
+      if (u === 'IF' && clause === 'DROP') isClause = false;
+      if ((u === 'OFFSET' || u === 'FETCH') && clause !== 'ORDER') isClause = (u === 'FETCH' && clause === 'OFFSET');
+      if (u === 'VALUES' && clause === 'MERGEWHEN') isClause = false;
+      if (u === 'OUTPUT' && prev && prev.t === 'w' && (prev.v.charAt(0) === '@' || p1 === 'OUT')) isClause = false;
+      if (u === 'ELSE' && p1 === 'BEGIN') isClause = true;
+
+      if (u === 'GROUP' || u === 'ORDER' || u === 'PARTITION') {
+        var nb = nextSig(k);
+        if (nb && nb.t === 'w' && nb.u === 'BY') {
+          var inOver = f && !f.sub;
+          if (!inOver) { nl(lvl()); emit(tok, text); k++; emit(nb, caseWord(nb, kc)); clause = u; listMode = false; continue; }
+        }
+      }
+      if (u === 'UNION' || u === 'EXCEPT' || u === 'INTERSECT') {
+        nl(lvl()); emit(tok, text);
+        var na = nextSig(k); if (na && na.t === 'w' && na.u === 'ALL') { k++; emit(na, caseWord(na, kc)); }
+        clause = u; listMode = false; continue;
+      }
+      if (inMerge && !(f && !f.sub)) {
+        if (u === 'WHEN') { nl(lvl()); emit(tok, text); clause = 'MERGEWHEN'; listMode = false; continue; }
+        if (u === 'THEN' && clause === 'MERGEWHEN') { emit(tok, text); nl(lvl() + 1); clause = 'MERGEACT'; continue; }
+        if (u === 'ON' && clause === 'USING') { nl(lvl() + 1); emit(tok, text); clause = 'ON'; continue; }
+        if (clause === 'MERGEACT' && (u === 'UPDATE' || u === 'INSERT' || u === 'DELETE' || u === 'SET' || u === 'VALUES')) { emit(tok, text); continue; }
+        if (u === 'OUTPUT') { nl(lvl()); emit(tok, text); clause = 'OUTPUT'; continue; }
+      }
+
+      if (isClause) {
+        if (u === 'FROM' && p1 === 'DELETE') { emit(tok, text); clause = 'FROM'; continue; }
+        if (!stack.length && cur !== '' && ENDED[clause] && (u === 'SELECT' || u === 'WITH' || u === 'INSERT' || u === 'UPDATE' || u === 'DELETE' || u === 'DECLARE' || u === 'MERGE' || u === 'EXEC' || u === 'EXECUTE' || u === 'TRUNCATE' || u === 'DROP' || u === 'CREATE' || u === 'ALTER') && !(u === 'SELECT' && /^(UNION|ALL|EXCEPT|INTERSECT)$/.test(p1))) blank();
+        if (u === 'ELSE' || u === 'IF' || u === 'WHILE') { nl(base); }
+        else nl(lvl());
+        emit(tok, text);
+        var prevClause = clause;
+        clause = u; listMode = false; betweenOpen = false;
+        if (u === 'MERGE') inMerge = true;
+        if (u === 'CREATE' || u === 'ALTER') { var nt = nextSig(k); createTable = !!(nt && nt.t === 'w' && nt.u === 'TABLE'); }
+        if (u === 'SELECT') {
+          // keep DISTINCT / TOP (n) on the SELECT line
+          var s1 = nextSig(k);
+          if (s1 && s1.t === 'w' && (s1.u === 'DISTINCT' || s1.u === 'ALL')) { k++; emit(s1, caseWord(s1, kc)); s1 = nextSig(k); }
+          if (s1 && s1.t === 'w' && s1.u === 'TOP') {
+            k++; emit(s1, caseWord(s1, kc));
+            var s2 = nextSig(k);
+            if (s2 && s2.t === '(') { var dep = 0; do { k++; while (toks[k].t === 'nl') k++; var tt = toks[k]; if (tt.t === '(') dep++; if (tt.t === ')') dep--; emit(tt, caseWord(tt, kc)); } while (dep > 0 && k < toks.length - 1); }
+            else if (s2) { k++; while (toks[k].t === 'nl') k++; emit(toks[k], toks[k].v); }
+            var s3 = nextSig(k); if (s3 && s3.t === 'w' && s3.u === 'PERCENT') { k++; emit(s3, caseWord(s3, kc)); }
+            s3 = nextSig(k); if (s3 && s3.t === 'w' && s3.u === 'WITH' && nextSig2(k) && nextSig2(k).u === 'TIES') { k++; emit(s3, caseWord(s3, kc)); k++; while (toks[k].t === 'nl') k++; emit(toks[k], caseWord(toks[k], kc)); }
+          }
+          if (hasListComma(k)) { listMode = true; nl(lvl() + 1); }
+        } else if (u === 'SET' && (p1 === 'UPDATE' || prevClause === 'UPDATE')) {
+          if (hasListComma(k)) { listMode = true; nl(lvl() + 1); }
+        } else if (u === 'VALUES') {
+          listMode = false;
+        } else if (u === 'OUTPUT') {
+          listMode = true;
+        }
+        continue;
+      }
+      emit(tok, text);
+      if (u === 'ON' && clause === 'FROM') clause = 'FROM';
+    }
+    flush();
+    // tidy: collapse >1 blank lines, trim ends
+    var out = [], lastBlank = true;
+    lines.forEach(function (l) { var b = l.trim() === ''; if (b && lastBlank) return; out.push(b ? '' : l); lastBlank = b; });
+    while (out.length && out[out.length - 1] === '') out.pop();
+    return { text: out.join('\n'), error: tk.error, tokens: toks };
+  }
+
+  function minify(src) {
+    var tk = tokenize(src), s = '', prev = null;
+    tk.tokens.forEach(function (tok) {
+      if (tok.t === 'nl' || tok.t === 'lc' || tok.t === 'bc') { if (tok.t !== 'nl' && prev) prev.gap = true; return; }
+      var word = function (x) { return x && (x.t === 'w' || x.t === 'num' || x.t === 'str' || x.t === 'id'); };
+      if (prev && (word(prev) && word(tok) || (prev.t === 'op' && tok.t === 'op'))) s += ' ';
+      if (tok.t === 'w' && tok.u === 'GO') { s = s.replace(/\s+$/, '') + '\nGO\n'; prev = null; return; }
+      s += tok.v; prev = tok;
+    });
+    return { text: s.trim(), error: tk.error };
+  }
+
+  /* Hints: practical T-SQL review notes. */
+  function lint(src) {
+    var tk = tokenize(src), toks = tk.tokens.filter(function (x) { return x.t !== 'nl' && x.t !== 'lc' && x.t !== 'bc'; });
+    var notes = [], depth = 0, i, stmts = [], curS = [];
+    if (tk.error) notes.push({ lvl: 'bad', msg: tk.error.msg + ' (starting at character ' + (tk.error.pos + 1) + ').' });
+    for (i = 0; i < toks.length; i++) { if (toks[i].t === '(') depth++; if (toks[i].t === ')') depth--; if (depth < 0) { notes.push({ lvl: 'bad', msg: 'A closing parenthesis ")" has no matching "(".' }); depth = 0; } }
+    if (depth > 0) notes.push({ lvl: 'bad', msg: depth + ' opening parenthesis "(" not closed.' });
+    // split statements (top level)
+    depth = 0; var caseD = 0, beginD = 0;
+    for (i = 0; i < toks.length; i++) {
+      var t = toks[i], u = t.u || '', p = toks[i - 1];
+      if (t.t === '(') depth++; if (t.t === ')') depth--;
+      if (u === 'CASE') caseD++;
+      if (u === 'END' && caseD) { caseD--; curS.push(t); continue; }
+      var startsNew = depth === 0 && !caseD && t.t === 'w' && STMT[u] && curS.length &&
+        !(p && p.t === 'w' && (p.u === 'UNION' || p.u === 'ALL' || p.u === 'EXCEPT' || p.u === 'INTERSECT' || p.u === 'THEN' || p.u === 'INSERT' || p.u === 'AS' || p.u === 'ON' || p.u === 'FOR' || p.u === 'AFTER' || p.u === 'GRANT' || p.u === 'DENY' || p.u === 'REVOKE' || p.u === 'DEFAULT' || p.u === 'BY' || p.u === 'ELSE' || p.u === 'IF' && u === 'EXISTS')) &&
+        !(p && p.t === ',') &&
+        !(u === 'SET' && curS.some(function (x) { return x.u === 'UPDATE'; }) && !curS.some(function (x) { return x.u === 'SET'; })) &&
+        !(u === 'SELECT' && curS.length && (curS[0].u === 'INSERT' || curS[0].u === 'WITH' || curS[0].u === 'DECLARE' && false)) &&
+        !(u === 'WITH' && !isCte(toks, i)) &&
+        !(curS[0] && curS[0].u === 'MERGE' && (u === 'UPDATE' || u === 'DELETE' || u === 'INSERT')) &&
+        !(curS[0] && curS[0].u === 'WITH' && (u === 'SELECT' || u === 'INSERT' || u === 'UPDATE' || u === 'DELETE' || u === 'MERGE') && !curS.some(function (x) { return x.top; }));
+      if (t.t === ';') { curS.push(t); stmts.push(curS); curS = []; continue; }
+      if (startsNew) { stmts.push(curS); curS = []; }
+      if (curS.length && curS[0].u === 'WITH' && depth === 0 && (u === 'SELECT' || u === 'INSERT' || u === 'UPDATE' || u === 'DELETE' || u === 'MERGE')) t.top = true;
+      curS.push(t);
+    }
+    if (curS.length) stmts.push(curS);
+    var noSemi = 0, star = false, nolock = false, wild = false, ordinal = false;
+    stmts.forEach(function (s, ix) {
+      var first = s[0] && s[0].u, last = s[s.length - 1];
+      var terminated = last && last.t === ';';
+      if (!terminated && first !== 'GO' && first !== 'BEGIN' && first !== 'END' && !(first === 'IF' || first === 'ELSE' || first === 'WHILE')) noSemi++;
+      var d = 0, hasWhere = false, inMergeAction = false;
+      for (var j = 0; j < s.length; j++) {
+        var a = s[j], b = s[j + 1], pr = s[j - 1];
+        if (a.t === '(') d++; if (a.t === ')') d--;
+        if (a.u === 'WHERE' && d === 0) hasWhere = true;
+        if (a.u === 'SELECT' && b && b.t === 'op' && b.v === '*' && !(s[j + 2] && s[j + 2].t === 'w' && s[j + 2].u !== 'FROM' && s[j + 2].u !== 'INTO')) {
+          if (!(pr && pr.u === 'EXISTS') && !(pr && pr.t === '(' && s[j - 2] && s[j - 2].u === 'EXISTS')) star = true;
+        }
+        if (a.u === 'NOLOCK' || a.u === 'READUNCOMMITTED') nolock = true;
+        if (a.u === 'LIKE' && b && b.t === 'str' && /^N?'%/i.test(b.v)) wild = true;
+        if (a.u === 'BY' && pr && pr.u === 'ORDER' && b && b.t === 'num') ordinal = true;
+      }
+      if ((first === 'UPDATE' || first === 'DELETE') && !hasWhere) {
+        var hasFromJoin = s.some(function (x) { return x.u === 'JOIN'; });
+        notes.push({ lvl: 'bad', msg: first + ' statement #' + (ix + 1) + ' has no WHERE clause' + (hasFromJoin ? ' (it filters only through a JOIN)' : '') + '. Check that you really mean to change every matching row.' });
+      }
+      if (first === 'MERGE' && !terminated) notes.push({ lvl: 'bad', msg: 'MERGE must end with a semicolon (;). SQL Server raises an error without it.' });
+      if (first === 'WITH' && ix > 0) {
+        var prevS = stmts[ix - 1], pl = prevS[prevS.length - 1];
+        if (pl && pl.t !== ';' && prevS[0].u !== 'GO') notes.push({ lvl: 'bad', msg: 'The statement before the CTE (WITH ...) must end with a semicolon, otherwise SQL Server reports "Incorrect syntax near the keyword \'with\'".' });
+      }
+    });
+    if (star) notes.push({ lvl: 'warn', msg: 'SELECT * found. List the columns you need: it reads less data, keeps indexes useful and stops results from changing when the table changes.' });
+    if (nolock) notes.push({ lvl: 'warn', msg: 'NOLOCK / READUNCOMMITTED allows dirty reads: the query can return uncommitted, missing or duplicated rows. Consider READ COMMITTED SNAPSHOT instead.' });
+    if (wild) notes.push({ lvl: 'warn', msg: "LIKE with a leading wildcard ('%text') cannot use an index seek, so it scans the whole index or table." });
+    if (ordinal) notes.push({ lvl: 'info', msg: 'ORDER BY uses a column number. Use the column name or alias so the order does not break when the SELECT list changes.' });
+    if (noSemi) notes.push({ lvl: 'info', msg: noSemi + ' statement' + (noSemi > 1 ? 's do' : ' does') + ' not end with a semicolon. Microsoft says the terminator will be required in a future version of SQL Server.' });
+    return { notes: notes, statements: stmts.length };
+  }
+
+  function esc(x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function highlight(text) {
+    return tokenize(text, true).tokens.map(function (t) {
+      var v = esc(t.v);
+      if (t.t === 'lc' || t.t === 'bc') return '<span class="q-c">' + v + '</span>';
+      if (t.t === 'str') return '<span class="q-s">' + v + '</span>';
+      if (t.t === 'num') return '<span class="q-n">' + v + '</span>';
+      if (t.t === 'w' && t.v.charAt(0) === '@') return '<span class="q-v">' + v + '</span>';
+      if (t.t === 'w' && FN[t.u]) return '<span class="q-f">' + v + '</span>';
+      if (t.t === 'w' && KW[t.u]) return '<span class="q-k">' + v + '</span>';
+      return v;
+    }).join('');
+  }
+
+  return { highlight: highlight, tokenize: tokenize, format: format, minify: minify, lint: lint, KW: KW, FN: FN };
+})();
+
+(function(){
+  var root=document.getElementById('pah-sql'); if(!root) return;
+  var $=function(id){return document.getElementById(id);};
+  var inp=$('pah-sql-in'), out=$('pah-sql-out'), box=$('pah-sql-outbox'), notes=$('pah-sql-notes'), stats=$('pah-sql-stats');
+  var last='';
+  var SAMPLE="-- Orders per customer in the last 30 days\nselect c.CustomerId,c.FullName,count(o.OrderId) as Orders,sum(o.Total) as Revenue,case when sum(o.Total)>1000 then 'VIP' else 'Regular' end as Segment from dbo.Customers c with (nolock) inner join dbo.Orders o on o.CustomerId=c.CustomerId and o.Status<>'Cancelled' where o.CreatedAt>=dateadd(day,-30,sysutcdatetime()) and c.Email like '%@example.com' group by c.CustomerId,c.FullName having count(o.OrderId)>2 order by Revenue desc\nwith Latest as (select OrderId,row_number() over (partition by CustomerId order by CreatedAt desc) as rn from dbo.Orders) select * from Latest where rn=1";
+  function opts(){return {keywordCase:$('pah-sql-case').value,indent:$('pah-sql-ind').value,commaStyle:$('pah-sql-comma').value};}
+  function track(ev,extra){try{if(window.gtag){var p={tool:'sql_formatter'};for(var k in extra)p[k]=extra[k];gtag('event',ev,p);}}catch(e){}}
+  function show(text,mode){
+    last=text; out.innerHTML=PAHSQL.highlight(text); box.hidden=false;
+    var L=PAHSQL.lint(inp.value);
+    stats.textContent=(mode==='min'?'Minified: ':'Formatted: ')+text.split('\n').length+' lines, '+text.length.toLocaleString()+' characters, '+L.statements+' statement'+(L.statements===1?'':'s')+'.';
+    notes.innerHTML='';
+    var list=L.notes.slice(); if(mode==='min') list.unshift({lvl:'info',msg:'Minify removes comments and line breaks. Keep the formatted version in source control.'});
+    if(!list.length) list.push({lvl:'ok',msg:'No issues found by the quick checks.'});
+    list.forEach(function(n){var li=document.createElement('li');li.className='n-'+n.lvl;li.textContent=n.msg;notes.appendChild(li);});
+  }
+  function run(mode){
+    var src=inp.value; if(!src.trim()){ box.hidden=true; stats.textContent='Paste some SQL first.'; notes.innerHTML=''; return; }
+    var r= mode==='min'?PAHSQL.minify(src):PAHSQL.format(src,opts());
+    show(r.text,mode); track(mode==='min'?'sql_minify':'sql_format',{chars:src.length});
+  }
+  $('pah-sql-fmt').addEventListener('click',function(){run('fmt');});
+  $('pah-sql-min').addEventListener('click',function(){run('min');});
+  $('pah-sql-sample').addEventListener('click',function(){inp.value=SAMPLE;run('fmt');});
+  $('pah-sql-clear').addEventListener('click',function(){inp.value='';box.hidden=true;stats.textContent='';notes.innerHTML='';inp.focus();});
+  $('pah-sql-use').addEventListener('click',function(){inp.value=last;inp.focus();});
+  ['pah-sql-case','pah-sql-ind','pah-sql-comma'].forEach(function(id){$(id).addEventListener('change',function(){if(inp.value.trim()&&!box.hidden)run('fmt');});});
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run('fmt');}
+    if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();var s=inp.selectionStart,en=inp.selectionEnd;inp.value=inp.value.slice(0,s)+'    '+inp.value.slice(en);inp.selectionStart=inp.selectionEnd=s+4;}
+  });
+  $('pah-sql-copy').addEventListener('click',function(){var b=this;var done=function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1200);};if(navigator.clipboard)navigator.clipboard.writeText(last).then(done,function(){fallback();done();});else{fallback();done();}function fallback(){var t=document.createElement('textarea');t.value=last;document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(e){}t.remove();}track('sql_copy',{});});
+  $('pah-sql-dl').addEventListener('click',function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([last+'\n'],{type:'text/plain'}));a.download='formatted.sql';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);track('sql_download',{});});
+})();
+</script>
+</div>
+<p style="font:13px system-ui,sans-serif;color:#5b667a">Live version and guide: <a href="https://proarticleshub.com/sql-formatter/">proarticleshub.com/sql-formatter</a></p>
+</main>
+</body>
+</html>
